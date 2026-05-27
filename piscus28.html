@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Piscus28 - Portal Game 2D Gratis</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-main: #0f172a;
+            --bg-panel: #1e293b;
+            --accent: #a855f7;
+            --accent-hover: #c084fc;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: var(--bg-main);
+            color: #f8fafc;
+            overflow-x: hidden;
+            overscroll-behavior-y: none;
+        }
+
+        .font-logo { font-family: 'Fredoka', sans-serif; }
+        .font-pixel { font-family: 'Press Start 2P', cursive; }
+
+        /* Grid Friv-style */
+        .friv-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+            gap: 12px;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        @media (min-width: 768px) {
+            .friv-grid {
+                grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+                gap: 16px;
+            }
+        }
+
+        /* Game Tile Styles */
+        .game-tile {
+            position: relative;
+            aspect-ratio: 1 / 1;
+            border-radius: 16px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            background-color: var(--bg-panel);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+            border: 3px solid transparent;
+        }
+
+        .game-tile:hover {
+            transform: scale(1.1);
+            z-index: 10;
+            border-color: var(--accent);
+            box-shadow: 0 10px 25px rgba(168, 85, 247, 0.5);
+        }
+
+        .game-tile img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s;
+        }
+
+        .game-tile:hover img { transform: scale(1.05); }
+
+        .game-name-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.95), transparent);
+            color: white;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-align: center;
+            padding: 24px 4px 6px 4px;
+            transform: translateY(100%);
+            transition: transform 0.2s ease-in-out;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .game-tile:hover .game-name-overlay { transform: translateY(0); }
+
+        /* Kategori Button Active State */
+        .cat-btn.active {
+            background: linear-gradient(to right, #9333ea, #3b82f6);
+            color: white;
+            box-shadow: 0 4px 15px rgba(147, 51, 234, 0.4);
+            border-color: transparent;
+        }
+
+        /* Game Modal / Canvas */
+        #game-container {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background-color: rgba(0,0,0,0.95);
+            backdrop-filter: blur(8px);
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background-color: #000;
+            overflow: hidden;
+        }
+
+        @media (min-width: 768px) {
+            .canvas-wrapper {
+                width: 85vw;
+                height: 85vh;
+                max-width: 1024px;
+                max-height: 768px;
+                border-radius: 16px;
+                box-shadow: 0 0 40px rgba(168, 85, 247, 0.4);
+                border: 2px solid #334155;
+            }
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none; 
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+    </style>
+</head>
+<body class="flex flex-col h-screen">
+
+    <header class="bg-slate-900 border-b border-slate-700 px-4 py-3 sticky top-0 z-40 shadow-md">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            
+            <!-- Logo -->
+            <div class="flex items-center gap-3 cursor-pointer hover:scale-105 transition-transform" onclick="filterCategory('Semua')">
+                <svg width="45" height="45" viewBox="0 0 100 100" class="drop-shadow-lg">
+                    <defs>
+                        <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#3b82f6" />
+                            <stop offset="50%" stop-color="#a855f7" />
+                            <stop offset="100%" stop-color="#ec4899" />
+                        </linearGradient>
+                    </defs>
+                    <rect width="100" height="100" rx="22" fill="url(#logoGrad)" />
+                    <path d="M 35 25 L 55 25 C 68 25 70 45 55 45 L 45 45 L 45 75" fill="none" stroke="white" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="65" cy="65" r="12" fill="#fcd34d" />
+                    <path d="M 60 65 L 70 65 M 65 60 L 65 70" stroke="white" stroke-width="4" stroke-linecap="round"/>
+                </svg>
+                <div class="flex flex-col">
+                    <span class="font-logo text-2xl font-bold leading-none bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">Piscus28</span>
+                    <span class="text-[10px] text-slate-400 tracking-widest uppercase font-bold">Portal 10-in-1</span>
+                </div>
+            </div>
+
+            <!-- Search -->
+            <div class="relative w-full sm:w-80">
+                <i class="fa-solid fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500"></i>
+                <input type="text" id="searchInput" placeholder="Cari game seru..." 
+                       class="w-full bg-slate-800 border border-slate-700 text-white pl-10 pr-4 py-2.5 rounded-full focus:outline-none focus:border-purple-500 transition-colors shadow-inner text-sm">
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 overflow-y-auto pb-10">
+        
+        <!-- Filter Kategori -->
+        <div class="flex justify-start sm:justify-center gap-2 py-5 max-w-7xl mx-auto px-4 overflow-x-auto hide-scrollbar whitespace-nowrap" id="category-container">
+            <button onclick="filterCategory('Semua')" class="cat-btn active bg-slate-800 hover:bg-slate-700 border border-slate-600 px-5 py-2 rounded-full text-slate-300 font-bold text-sm transition-all" data-cat="Semua"><i class="fa-solid fa-border-all mr-2"></i>Semua Game</button>
+            <button onclick="filterCategory('Aksi')" class="cat-btn bg-slate-800 hover:bg-slate-700 border border-slate-600 px-5 py-2 rounded-full text-slate-300 font-bold text-sm transition-all" data-cat="Aksi"><i class="fa-solid fa-gun mr-2 text-red-400"></i>Aksi</button>
+            <button onclick="filterCategory('Balapan')" class="cat-btn bg-slate-800 hover:bg-slate-700 border border-slate-600 px-5 py-2 rounded-full text-slate-300 font-bold text-sm transition-all" data-cat="Balapan"><i class="fa-solid fa-car mr-2 text-blue-400"></i>Balapan</button>
+            <button onclick="filterCategory('Teka-Teki')" class="cat-btn bg-slate-800 hover:bg-slate-700 border border-slate-600 px-5 py-2 rounded-full text-slate-300 font-bold text-sm transition-all" data-cat="Teka-Teki"><i class="fa-solid fa-puzzle-piece mr-2 text-purple-400"></i>Teka-Teki</button>
+            <button onclick="filterCategory('Olahraga')" class="cat-btn bg-slate-800 hover:bg-slate-700 border border-slate-600 px-5 py-2 rounded-full text-slate-300 font-bold text-sm transition-all" data-cat="Olahraga"><i class="fa-solid fa-volleyball mr-2 text-orange-400"></i>Olahraga</button>
+        </div>
+
+        <!-- Grid Games -->
+        <div class="friv-grid" id="frivGrid"></div>
+        
+        <!-- Not Found Message -->
+        <div id="noGames" class="hidden flex-col items-center justify-center py-20">
+            <i class="fa-solid fa-ghost text-6xl text-slate-600 mb-4 animate-bounce"></i>
+            <h2 class="text-xl font-bold text-slate-400">Kategori / Game kosong!</h2>
+            <p class="text-slate-500">Coba cari dengan kata kunci lain.</p>
+        </div>
+    </main>
+
+    <div id="game-container">
+        <!-- Header Modal -->
+        <div class="w-full max-w-5xl flex justify-between items-center p-3 bg-transparent absolute top-0 left-0 right-0 z-50 md:static md:bg-slate-900 md:rounded-t-2xl md:border md:border-b-0 md:border-slate-700">
+            <div class="flex items-center gap-3">
+                <div id="modal-icon" class="w-10 h-10 rounded-xl bg-purple-600 flex items-center justify-center shadow-lg hidden md:flex">
+                    <i id="modal-icon-i" class="fa-solid fa-gamepad text-white text-xl"></i>
+                </div>
+                <div>
+                    <h2 id="modal-title" class="text-white font-bold text-lg md:text-xl drop-shadow-md leading-tight">Game Title</h2>
+                    <p id="modal-cat" class="text-xs text-purple-400 font-bold hidden md:block">Aksi</p>
+                </div>
+            </div>
+            <button onclick="closeGame()" class="bg-slate-800/80 hover:bg-red-500 text-white w-10 h-10 rounded-full flex items-center justify-center backdrop-blur shadow-lg transition-colors border border-slate-600">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+        </div>
+
+        <!-- Canvas Area -->
+        <div class="canvas-wrapper relative" id="canvas-wrapper">
+            <!-- Main Menu UI in Game -->
+            <div id="game-ui" class="absolute inset-0 flex flex-col items-center justify-center z-10 bg-slate-900/80 backdrop-blur-sm transition-opacity duration-300">
+                <i id="menu-icon" class="fa-solid fa-gamepad text-6xl md:text-8xl mb-4 drop-shadow-lg" style="color: var(--accent)"></i>
+                <h1 id="menu-title" class="text-4xl md:text-6xl font-black text-white font-logo mb-2 text-center drop-shadow-lg">GAME</h1>
+                <p class="text-slate-300 mb-8 font-bold text-center px-4 bg-black/40 py-2 rounded-lg" id="score-display">Skor Tertinggi: 0</p>
+                
+                <button id="start-btn" onclick="initGame()" class="pointer-events-auto bg-gradient-to-r from-purple-600 to-blue-500 hover:from-purple-500 hover:to-blue-400 text-white font-bold text-xl md:text-2xl px-12 py-4 rounded-full shadow-[0_0_20px_rgba(168,85,247,0.4)] transform hover:scale-105 transition-all border-2 border-white/20 active:scale-95">
+                    <i class="fa-solid fa-play mr-2"></i> MAIN SEKARANG
+                </button>
+                
+                <div class="mt-8 text-slate-300 text-sm flex gap-6 bg-black/50 px-6 py-3 rounded-xl border border-slate-700/50">
+                    <div class="flex flex-col items-center"><i class="fa-solid fa-hand-pointer text-2xl mb-1 text-cyan-400"></i> Tap/Geser/Klik</div>
+                </div>
+            </div>
+
+            <!-- In-Game HUD -->
+            <div id="hud" class="absolute top-4 left-4 right-4 flex justify-between z-10 hidden pointer-events-none text-white font-logo font-bold drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]">
+                <div class="text-2xl text-yellow-400 bg-black/30 px-3 py-1 rounded-lg backdrop-blur-sm">🏆 <span id="hud-score">0</span></div>
+                <div class="text-2xl text-red-400 bg-black/30 px-3 py-1 rounded-lg backdrop-blur-sm flex items-center gap-2">
+                    <i class="fa-solid fa-heart"></i> <span id="hud-health">3</span>
+                </div>
+            </div>
+
+            <canvas id="gameCanvas"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA 10 GAME BERBEDA ---
+        const gamesData = [
+            { id: 1, title: "Neon Fighter", icon: "fa-fighter-jet", type: "shooter", category: "Aksi", colorIdx: 3, desc: "Tembak jatuh pesawat musuh. Geser untuk bergerak." },
+            { id: 2, title: "Retro Kart", icon: "fa-car", type: "dodge", category: "Balapan", colorIdx: 0, desc: "Hindari mobil yang datang dari depan! Geser kiri/kanan." },
+            { id: 3, title: "Ninja Slash", icon: "fa-user-ninja", type: "slash", category: "Aksi", colorIdx: 1, desc: "Potong kotak yang melompat dengan menggeser layarmu!" },
+            { id: 4, title: "Dino Rex", icon: "fa-spider", type: "runner", category: "Aksi", colorIdx: 2, desc: "Tap layar untuk melompat menghindari rintangan." },
+            { id: 5, title: "Pong Star", icon: "fa-table-tennis-paddle-ball", type: "pong", category: "Olahraga", colorIdx: 4, desc: "Pantulkan bola jangan sampai jatuh. Geser papan." },
+            { id: 6, title: "Snake Cube", icon: "fa-worm", type: "snake", category: "Teka-Teki", colorIdx: 2, desc: "Swipe layar untuk belok. Makan kotak merah." },
+            { id: 7, title: "Flap Bird", icon: "fa-kiwi-bird", type: "flappy", category: "Aksi", colorIdx: 5, desc: "Tap layar berkali-kali untuk terbang melewati celah." },
+            { id: 8, title: "Catch Candy", icon: "fa-candy-cane", type: "catch", category: "Olahraga", colorIdx: 5, desc: "Tangkap permen yang jatuh. Geser keranjangmu." },
+            { id: 9, title: "Tap Target", icon: "fa-bullseye", type: "tap", category: "Teka-Teki", colorIdx: 0, desc: "Tap lingkaran sebelum mereka menghilang!" },
+            { id: 10, title: "Space Dash", icon: "fa-rocket", type: "gap", category: "Balapan", colorIdx: 3, desc: "Terbang bebas dan lewati celah tembok yang mendekat." }
+        ];
+
+        const palettes = [
+            ['#3b82f6', '#1e3a8a'], // 0 Blue
+            ['#ef4444', '#7f1d1d'], // 1 Red
+            ['#10b981', '#064e3b'], // 2 Green
+            ['#a855f7', '#581c87'], // 3 Purple
+            ['#f59e0b', '#78350f'], // 4 Yellow
+            ['#ec4899', '#831843']  // 5 Pink
+        ];
+
+        const frivGrid = document.getElementById('frivGrid');
+        const searchInput = document.getElementById('searchInput');
+        const noGamesMsg = document.getElementById('noGames');
+        let currentFilter = 'Semua';
+
+        // --- UI & FILTER LOGIC ---
+        function renderPortal(games) {
+            frivGrid.innerHTML = '';
+            if (games.length === 0) {
+                frivGrid.style.display = 'none';
+                noGamesMsg.style.display = 'flex';
+                return;
+            }
+            frivGrid.style.display = 'grid';
+            noGamesMsg.style.display = 'none';
+
+            games.forEach((game) => {
+                const colors = palettes[game.colorIdx];
+                const svgThumb = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(`
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+                        <defs>
+                            <linearGradient id="g${game.id}" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="${colors[0]}" />
+                                <stop offset="100%" stop-color="${colors[1]}" />
+                            </linearGradient>
+                        </defs>
+                        <rect width="100" height="100" fill="url(#g${game.id})" />
+                        <circle cx="50" cy="50" r="35" fill="#000" opacity="0.15" />
+                    </svg>
+                `)}`;
+
+                const tile = document.createElement('div');
+                tile.className = 'game-tile';
+                tile.onclick = () => openGame(game);
+                
+                tile.innerHTML = `
+                    <img src="${svgThumb}" alt="${game.title}">
+                    <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <i class="fa-solid ${game.icon} text-4xl text-white drop-shadow-lg"></i>
+                    </div>
+                    <div class="game-name-overlay">${game.title}</div>
+                    <div class="absolute top-2 right-2 bg-black/50 backdrop-blur rounded px-1.5 py-0.5 text-[8px] text-white font-bold border border-white/20">${game.category}</div>
+                `;
+                frivGrid.appendChild(tile);
+            });
+        }
+
+        function filterCategory(cat) {
+            currentFilter = cat;
+            
+            // Update Active Buttons
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                if(btn.dataset.cat === cat) btn.classList.add('active');
+                else btn.classList.remove('active');
+            });
+
+            // Filter logic
+            const term = searchInput.value.toLowerCase();
+            let filtered = gamesData;
+            
+            if(cat !== 'Semua') {
+                filtered = filtered.filter(g => g.category === cat);
+            }
+            if(term) {
+                filtered = filtered.filter(g => g.title.toLowerCase().includes(term));
+            }
+            renderPortal(filtered);
+        }
+
+        searchInput.addEventListener('input', () => filterCategory(currentFilter));
+        
+        // Initial Render
+        renderPortal(gamesData);
+
+        // --- STREAMING_CHUNK:Global Game State & Input Handling... ---
+        
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const gameContainer = document.getElementById('game-container');
+        const gameUI = document.getElementById('game-ui');
+        const hud = document.getElementById('hud');
+        
+        let CW = canvas.width, CH = canvas.height;
+        let animationId;
+        let gameState = 'menu'; // menu, playing, gameover
+        let activeGame = null; // Object game yang dipilih
+        let score = 0, health = 3, highScore = 0;
+        let frameCount = 0;
+
+        // Input State
+        let pointer = { x: -100, y: -100, isDown: false };
+        let tapTriggered = false; // Untuk deteksi satu kali tap (lompat/flap)
+        let clickTriggered = false; // Deteksi klik murni
+        let swipeDir = null; // 'up', 'down', 'left', 'right'
+        
+        // Touch Variables for Swipe
+        let touchStartX = 0, touchStartY = 0;
+
+        function resizeCanvas() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            canvas.width = wrapper.clientWidth;
+            canvas.height = wrapper.clientHeight;
+            CW = canvas.width;
+            CH = canvas.height;
+        }
+        window.addEventListener('resize', () => { if(gameContainer.style.display === 'flex') resizeCanvas(); });
+
+        // Event Listeners MOUSE & TOUCH yang Universal
+        function setPointer(e) {
+            const rect = canvas.getBoundingClientRect();
+            let clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            let clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            pointer.x = clientX - rect.left;
+            pointer.y = clientY - rect.top;
+        }
+
+        canvas.addEventListener('mousedown', (e) => { pointer.isDown = true; tapTriggered = true; clickTriggered = true; setPointer(e); });
+        canvas.addEventListener('mousemove', (e) => { if(pointer.isDown || !e.touches) setPointer(e); });
+        canvas.addEventListener('mouseup', () => { pointer.isDown = false; });
+
+        canvas.addEventListener('touchstart', (e) => {
+            if(gameState==='playing') e.preventDefault(); // cegah scroll
+            pointer.isDown = true; tapTriggered = true; clickTriggered = true;
+            touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY;
+            setPointer(e);
+        }, {passive: false});
+
+        canvas.addEventListener('touchmove', (e) => {
+            if(gameState==='playing') e.preventDefault();
+            setPointer(e);
+        }, {passive: false});
+
+        canvas.addEventListener('touchend', (e) => {
+            pointer.isDown = false;
+            // Deteksi Swipe
+            if(e.changedTouches) {
+                let dx = e.changedTouches[0].clientX - touchStartX;
+                let dy = e.changedTouches[0].clientY - touchStartY;
+                if(Math.abs(dx) > 30 || Math.abs(dy) > 30) {
+                    if(Math.abs(dx) > Math.abs(dy)) swipeDir = dx > 0 ? 'right' : 'left';
+                    else swipeDir = dy > 0 ? 'down' : 'up';
+                }
+            }
+        });
+
+        // --- STREAMING_CHUNK:Modal Controller... ---
+        
+        function openGame(gameData) {
+            activeGame = gameData;
+            document.getElementById('modal-title').textContent = gameData.title;
+            document.getElementById('modal-cat').textContent = gameData.category;
+            document.getElementById('modal-icon-i').className = `fa-solid ${gameData.icon} text-white text-xl`;
+            document.getElementById('menu-title').textContent = gameData.title;
+            document.getElementById('menu-icon').className = `fa-solid ${gameData.icon} text-6xl md:text-8xl mb-4 drop-shadow-lg`;
+            document.getElementById('menu-icon').style.color = palettes[gameData.colorIdx][0];
+            
+            // Deskripsi di Menu
+            let descEl = document.getElementById('game-desc');
+            if(!descEl) {
+                descEl = document.createElement('p');
+                descEl.id = 'game-desc';
+                descEl.className = 'text-white/80 mt-4 mb-2 text-center max-w-xs';
+                document.getElementById('score-display').before(descEl);
+            }
+            descEl.textContent = gameData.desc;
+
+            gameContainer.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+            resizeCanvas();
+            
+            gameState = 'menu';
+            gameUI.style.opacity = '1';
+            gameUI.style.pointerEvents = 'auto';
+            hud.classList.add('hidden');
+            
+            if(!animationId) requestAnimationFrame(gameLoop);
+        }
+
+        function closeGame() {
+            gameContainer.style.display = 'none';
+            document.body.style.overflow = '';
+            gameState = 'paused';
+        }
+
+        // --- STREAMING_CHUNK:Game Engine (State Machine)... ---
+
+        // Shared Entities
+        let player = {};
+        let entities = [];
+        let particles = [];
+        
+        function spawnParticle(x, y, color) {
+            for(let i=0; i<8; i++){
+                particles.push({
+                    x, y, vx: (Math.random()-0.5)*10, vy: (Math.random()-0.5)*10,
+                    life: 1, color
+                });
+            }
+        }
+
+        function gameOver() {
+            gameState = 'gameover';
+            if(score > highScore) highScore = score;
+            document.getElementById('score-display').innerHTML = `SKOR AKHIR: ${score} <br><span class="text-yellow-400 text-sm">TERTINGGI: ${highScore}</span>`;
+            document.getElementById('start-btn').innerHTML = '<i class="fa-solid fa-rotate-right mr-2"></i> MAIN LAGI';
+            hud.classList.add('hidden');
+            gameUI.style.opacity = '1';
+            gameUI.style.pointerEvents = 'auto';
+            spawnParticle(player.x || CW/2, player.y || CH/2, '#ffffff');
+        }
+
+        function initGame() {
+            score = 0; health = 3; frameCount = 0;
+            entities = []; particles = [];
+            document.getElementById('hud-score').textContent = '0';
+            document.getElementById('hud-health').textContent = '3';
+            
+            // Setup Spesifik per Game Type
+            let gType = activeGame.type;
+            
+            if(gType === 'shooter' || gType === 'gap') {
+                player = { x: CW/2, y: CH-80, size: 20, bullets: [], timer: 0 };
+            } else if (gType === 'dodge') {
+                player = { x: CW/2, y: CH-60, size: 25 };
+            } else if (gType === 'slash') {
+                player = { x: -100, y: -100, history: [] }; // Swipe trail
+            } else if (gType === 'runner') {
+                player = { x: 80, y: CH-50, size: 20, vy: 0, grounded: true };
+            } else if (gType === 'pong') {
+                player = { x: CW/2, y: CH-30, w: 100, h: 15 };
+                entities.push({ x: CW/2, y: CH/2, vx: 5, vy: -5, size: 10, type: 'ball' });
+            } else if (gType === 'snake') {
+                player = { grid: 20, dir: 'right', nextDir: 'right', body: [{x:5, y:5}], timer: 0 };
+                // spawn food
+                entities.push({ x: 10, y: 10, type: 'food' });
+            } else if (gType === 'flappy') {
+                player = { x: CW/3, y: CH/2, size: 15, vy: 0 };
+            } else if (gType === 'catch') {
+                player = { x: CW/2, y: CH-40, w: 80, h: 20 };
+            } else if (gType === 'tap') {
+                player = {}; // no player object needed
+            }
+
+            gameState = 'playing';
+            gameUI.style.opacity = '0';
+            gameUI.style.pointerEvents = 'none';
+            setTimeout(() => hud.classList.remove('hidden'), 200);
+        }
+
+        // --- STREAMING_CHUNK:Specific Game Update Logics... ---
+        function updateGame() {
+            let gType = activeGame.type;
+            frameCount++;
+            let themeColor = palettes[activeGame.colorIdx][0];
+
+            // 1. NEON FIGHTER (Shooter)
+            if(gType === 'shooter') {
+                // Move
+                if(pointer.isDown) {
+                    player.x += (pointer.x - player.x) * 0.15;
+                    player.y += ((pointer.y-40) - player.y) * 0.15;
+                }
+                player.x = Math.max(player.size, Math.min(CW-player.size, player.x));
+                player.y = Math.max(player.size, Math.min(CH-player.size, player.y));
+                
+                // Shoot
+                player.timer++;
+                if(player.timer > 10) {
+                    player.bullets.push({x: player.x, y: player.y-player.size, vy: -15});
+                    player.timer = 0;
+                }
+                player.bullets.forEach((b, i) => { b.y += b.vy; if(b.y<0) player.bullets.splice(i,1); });
+
+                // Enemies
+                if(Math.random() < 0.05 + (score*0.001)) {
+                    entities.push({ x: Math.random()*CW, y: -30, size: 20+Math.random()*15, vy: 3+(score*0.05), hp: 1 });
+                }
+                entities.forEach((e, i) => {
+                    e.y += e.vy;
+                    // Hit bullet
+                    player.bullets.forEach((b, j) => {
+                        if(Math.hypot(e.x-b.x, e.y-b.y) < e.size) {
+                            player.bullets.splice(j,1); e.hp--;
+                            if(e.hp<=0) { entities.splice(i,1); score+=10; spawnParticle(e.x, e.y, themeColor); }
+                        }
+                    });
+                    // Hit player
+                    if(entities[i] && Math.hypot(e.x-player.x, e.y-player.y) < e.size+player.size-5) {
+                        health--; entities.splice(i,1); spawnParticle(player.x, player.y, '#f00');
+                    }
+                    if(e.y > CH+e.size) entities.splice(i,1);
+                });
+            }
+
+            // 2. RETRO KART (Dodge)
+            else if(gType === 'dodge') {
+                if(pointer.isDown) player.x += (pointer.x - player.x) * 0.2;
+                player.x = Math.max(player.size, Math.min(CW-player.size, player.x));
+                
+                if(frameCount % (Math.max(20, 60-Math.floor(score/5))) === 0) {
+                    entities.push({ x: Math.random()*CW, y: -40, w: 40, h: 60, vy: 5+(score*0.1) });
+                    score += 5; // score by time/survival
+                }
+                entities.forEach((e, i) => {
+                    e.y += e.vy;
+                    if(e.y > CH) entities.splice(i,1);
+                    // Collision (AABB vs Circle approx)
+                    if(Math.abs(e.x - player.x) < e.w/2 + player.size && Math.abs(e.y - player.y) < e.h/2 + player.size) {
+                        health--; entities.splice(i,1); spawnParticle(player.x, player.y, '#f00');
+                    }
+                });
+            }
+
+            // 3. NINJA SLASH
+            else if(gType === 'slash') {
+                if(pointer.isDown) {
+                    player.history.push({x: pointer.x, y: pointer.y});
+                    if(player.history.length > 10) player.history.shift();
+                } else {
+                    player.history = [];
+                }
+
+                if(Math.random() < 0.03) {
+                    entities.push({ x: CW/4 + Math.random()*(CW/2), y: CH+30, size: 25, vx: (Math.random()-0.5)*5, vy: -12 - Math.random()*5, type: Math.random()>0.8?'bomb':'fruit' });
+                }
+
+                entities.forEach((e, i) => {
+                    e.x += e.vx; e.y += e.vy; e.vy += 0.2; // gravity
+                    if(e.y > CH+50) { 
+                        if(e.type==='fruit') { health--; spawnParticle(e.x, CH, '#f00'); }
+                        entities.splice(i,1); 
+                    }
+                    // Slice collision
+                    if(pointer.isDown && player.history.length > 2) {
+                        let p1 = player.history[player.history.length-1];
+                        if(Math.hypot(e.x-p1.x, e.y-p1.y) < e.size + 15) {
+                            if(e.type==='bomb') { health=0; spawnParticle(e.x, e.y, '#f00'); }
+                            else { score+=10; spawnParticle(e.x, e.y, themeColor); }
+                            entities.splice(i,1);
+                        }
+                    }
+                });
+            }
+
+            // 4. DINO REX (Runner)
+            else if(gType === 'runner') {
+                if(tapTriggered && player.grounded) { player.vy = -12; player.grounded = false; }
+                player.y += player.vy; player.vy += 0.6; // Gravity
+                if(player.y >= CH-50) { player.y = CH-50; player.grounded = true; player.vy = 0; }
+
+                if(Math.random() < 0.02) {
+                    entities.push({ x: CW+30, y: CH-50, size: 20 + Math.random()*20, vx: -6 -(score*0.05) });
+                }
+                score++; // survival score
+                entities.forEach((e, i) => {
+                    e.x += e.vx;
+                    if(e.x < -50) entities.splice(i,1);
+                    // Collision
+                    if(Math.hypot(e.x-player.x, e.y-player.y) < e.size/2 + player.size/2) {
+                        health--; entities.splice(i,1); spawnParticle(player.x, player.y, '#f00');
+                        player.vy = -5; // knockback
+                    }
+                });
+            }
+
+            // 5. PONG STAR
+            else if(gType === 'pong') {
+                if(pointer.isDown) player.x += (pointer.x - player.x) * 0.3;
+                player.x = Math.max(player.w/2, Math.min(CW-player.w/2, player.x));
+
+                let ball = entities[0];
+                ball.x += ball.vx; ball.y += ball.vy;
+                if(ball.x < ball.size || ball.x > CW-ball.size) ball.vx *= -1;
+                if(ball.y < ball.size) { ball.vy *= -1; score += 5; } // hit top
+                
+                // Hit paddle
+                if(ball.y > player.y - player.h/2 - ball.size && ball.y < player.y && Math.abs(ball.x - player.x) < player.w/2) {
+                    ball.vy *= -1.05; // speed up slightly
+                    ball.y = player.y - player.h/2 - ball.size;
+                    ball.vx = (ball.x - player.x) * 0.15; // angle based on hit pos
+                    score += 10;
+                    spawnParticle(ball.x, ball.y, themeColor);
+                }
+                // Miss
+                if(ball.y > CH) {
+                    health--; ball.x = CW/2; ball.y = CH/2; ball.vy = -5; ball.vx = (Math.random()>0.5?5:-5);
+                }
+            }
+
+            // 6. SNAKE CUBE
+            else if(gType === 'snake') {
+                if(swipeDir) {
+                    if(swipeDir==='up' && player.dir!=='down') player.nextDir = 'up';
+                    if(swipeDir==='down' && player.dir!=='up') player.nextDir = 'down';
+                    if(swipeDir==='left' && player.dir!=='right') player.nextDir = 'left';
+                    if(swipeDir==='right' && player.dir!=='left') player.nextDir = 'right';
+                    swipeDir = null;
+                }
+                
+                player.timer++;
+                let speed = Math.max(4, 15 - Math.floor(score/20)); // ms per move (frame based)
+                
+                if(player.timer > speed) {
+                    player.timer = 0;
+                    player.dir = player.nextDir;
+                    let head = {x: player.body[0].x, y: player.body[0].y};
+                    
+                    if(player.dir === 'up') head.y--;
+                    if(player.dir === 'down') head.y++;
+                    if(player.dir === 'left') head.x--;
+                    if(player.dir === 'right') head.x++;
+                    
+                    // Wraparound walls
+                    let cols = Math.floor(CW/player.grid);
+                    let rows = Math.floor(CH/player.grid);
+                    if(head.x < 0) head.x = cols-1;
+                    if(head.x >= cols) head.x = 0;
+                    if(head.y < 0) head.y = rows-1;
+                    if(head.y >= rows) head.y = 0;
+
+                    // Hit self
+                    for(let i=0; i<player.body.length; i++) {
+                        if(head.x === player.body[i].x && head.y === player.body[i].y) { health--; player.body = [head]; break; }
+                    }
+
+                    player.body.unshift(head);
+                    
+                    // Eat Food
+                    let food = entities[0];
+                    if(head.x === food.x && head.y === food.y) {
+                        score += 10;
+                        food.x = Math.floor(Math.random()*(cols-2))+1;
+                        food.y = Math.floor(Math.random()*(rows-2))+1;
+                        spawnParticle(food.x*player.grid, food.y*player.grid, themeColor);
+                    } else {
+                        player.body.pop();
+                    }
+                }
+            }
+
+            // 7. FLAPPY BIRDIE
+            else if(gType === 'flappy') {
+                if(tapTriggered) { player.vy = -8; spawnParticle(player.x, player.y, themeColor); }
+                player.y += player.vy; player.vy += 0.5; // gravity
+                
+                if(player.y < 0 || player.y > CH) { health--; player.y = CH/2; player.vy=0; entities=[]; }
+
+                if(frameCount % 100 === 0) {
+                    let gap = 150 - Math.min(50, score*5);
+                    let topH = 50 + Math.random()*(CH-gap-100);
+                    entities.push({ x: CW, topH: topH, gap: gap, w: 50, passed: false });
+                }
+                entities.forEach((pipe, i) => {
+                    pipe.x -= 4;
+                    // Collision
+                    if(player.x+player.size > pipe.x && player.x-player.size < pipe.x+pipe.w) {
+                        if(player.y-player.size < pipe.topH || player.y+player.size > pipe.topH+pipe.gap) {
+                            health--; entities.splice(i,1); spawnParticle(player.x, player.y, '#f00'); player.vy = -4;
+                        }
+                    }
+                    if(!pipe.passed && player.x > pipe.x+pipe.w) { pipe.passed = true; score += 10; }
+                    if(pipe.x < -pipe.w) entities.splice(i,1);
+                });
+            }
+
+            // 8. CATCH CANDY
+            else if(gType === 'catch') {
+                if(pointer.isDown) player.x += (pointer.x - player.x) * 0.2;
+                player.x = Math.max(player.w/2, Math.min(CW-player.w/2, player.x));
+
+                if(Math.random() < 0.04) {
+                    entities.push({ x: Math.random()*(CW-20)+10, y: -20, size: 15, vy: 3+(score*0.05), type: Math.random()>0.8?'bomb':'candy' });
+                }
+                entities.forEach((e, i) => {
+                    e.y += e.vy;
+                    // Catch
+                    if(e.y+e.size > player.y-player.h/2 && Math.abs(e.x - player.x) < player.w/2 + e.size) {
+                        if(e.type==='bomb') { health--; spawnParticle(e.x, e.y, '#f00'); }
+                        else { score += 10; spawnParticle(e.x, e.y, themeColor); }
+                        entities.splice(i,1);
+                    } else if(e.y > CH) {
+                        if(e.type==='candy') health--; // miss candy penalty
+                        entities.splice(i,1);
+                    }
+                });
+            }
+
+            // 9. TAP TARGET
+            else if(gType === 'tap') {
+                if(Math.random() < 0.02 + (score*0.001) && entities.length < 5) {
+                    entities.push({ x: 40+Math.random()*(CW-80), y: 80+Math.random()*(CH-160), maxLife: 100, life: 100, size: 40 });
+                }
+                
+                let hitIdx = -1;
+                if(clickTriggered) {
+                    for(let i=entities.length-1; i>=0; i--) {
+                        if(Math.hypot(pointer.x - entities[i].x, pointer.y - entities[i].y) < entities[i].size) {
+                            hitIdx = i; break;
+                        }
+                    }
+                }
+
+                entities.forEach((e, i) => {
+                    e.life -= (0.5 + score*0.01);
+                    if(i === hitIdx) {
+                        score += 10; spawnParticle(e.x, e.y, themeColor); entities.splice(i,1);
+                    } else if(e.life <= 0) {
+                        health--; spawnParticle(e.x, e.y, '#f00'); entities.splice(i,1);
+                    }
+                });
+            }
+
+            // 10. SPACE DASH
+            else if(gType === 'gap') {
+                if(pointer.isDown) {
+                    player.x += (pointer.x - player.x) * 0.15;
+                    player.y += ((pointer.y-40) - player.y) * 0.15;
+                }
+                player.x = Math.max(player.size, Math.min(CW-player.size, player.x));
+                player.y = Math.max(player.size, Math.min(CH-player.size, player.y));
+
+                if(frameCount % 80 === 0) {
+                    let gapW = 120 - Math.min(60, score*2);
+                    let gapX = Math.random()*(CW - gapW);
+                    entities.push({ y: -20, gapX: gapX, gapW: gapW, h: 20, vy: 4+(score*0.05), passed: false });
+                }
+                entities.forEach((wall, i) => {
+                    wall.y += wall.vy;
+                    // Check collision with 2 wall segments
+                    let hit = false;
+                    if(player.y-player.size < wall.y+wall.h && player.y+player.size > wall.y) {
+                        if(player.x-player.size < wall.gapX || player.x+player.size > wall.gapX+wall.gapW) hit = true;
+                    }
+                    if(hit) { health--; entities.splice(i,1); spawnParticle(player.x, player.y, '#f00'); }
+                    
+                    if(!wall.passed && player.y < wall.y) { wall.passed = true; score += 10; }
+                    if(wall.y > CH) entities.splice(i,1);
+                });
+            }
+
+            // --- Shared Updates ---
+            particles.forEach((p, i) => {
+                p.x += p.vx; p.y += p.vy; p.life -= 0.05;
+                if(p.life<=0) particles.splice(i,1);
+            });
+
+            document.getElementById('hud-score').textContent = score;
+            document.getElementById('hud-health').textContent = health;
+            
+            tapTriggered = false; // Reset single tap
+            clickTriggered = false;
+
+            if(health <= 0) gameOver();
+        }
+
+        // --- STREAMING_CHUNK:Specific Game Draw Logics... ---
+        function drawGame() {
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0,0,CW,CH);
+            
+            if(gameState !== 'playing') return;
+
+            let gType = activeGame.type;
+            let themeColor = palettes[activeGame.colorIdx][0];
+            let altColor = palettes[activeGame.colorIdx][1];
+
+            // Draw Background Grid/Stars (Shared aesthetic)
+            ctx.fillStyle = '#ffffff';
+            ctx.globalAlpha = 0.1;
+            for(let i=0; i<10; i++) {
+                ctx.beginPath(); ctx.arc((frameCount*0.5 + i*100)%CW, (i*80)%CH, 2, 0, Math.PI*2); ctx.fill();
+            }
+            ctx.globalAlpha = 1.0;
+
+            // DRAW PARTICLES (Shared)
+            particles.forEach(p => {
+                ctx.fillStyle = p.color; ctx.globalAlpha = p.life;
+                ctx.beginPath(); ctx.arc(p.x, p.y, 4*p.life, 0, Math.PI*2); ctx.fill();
+            });
+            ctx.globalAlpha = 1.0;
+
+            if(gType === 'shooter') {
+                ctx.fillStyle = '#fff';
+                player.bullets.forEach(b => { ctx.fillRect(b.x-2, b.y-10, 4, 10); });
+                // Player Tri
+                ctx.fillStyle = themeColor; ctx.beginPath();
+                ctx.moveTo(player.x, player.y-player.size); ctx.lineTo(player.x+player.size, player.y+player.size); ctx.lineTo(player.x-player.size, player.y+player.size); ctx.fill();
+                // Enemies
+                ctx.fillStyle = '#f43f5e';
+                entities.forEach(e => {
+                    ctx.beginPath(); ctx.arc(e.x, e.y, e.size, 0, Math.PI*2); ctx.fill();
+                    ctx.fillStyle='#fff'; ctx.fillText(e.hp, e.x-4, e.y+4); ctx.fillStyle='#f43f5e';
+                });
+            }
+            else if(gType === 'dodge') {
+                ctx.fillStyle = themeColor; // Player Car
+                ctx.fillRect(player.x-player.size, player.y-player.size*1.5, player.size*2, player.size*3);
+                ctx.fillStyle = '#fff'; // Windshield
+                ctx.fillRect(player.x-player.size/2, player.y-player.size, player.size, player.size);
+                
+                ctx.fillStyle = '#f43f5e'; // Enemies
+                entities.forEach(e => { ctx.fillRect(e.x-e.w/2, e.y-e.h/2, e.w, e.h); });
+            }
+            else if(gType === 'slash') {
+                ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+                if(player.history.length > 1) {
+                    ctx.beginPath(); ctx.moveTo(player.history[0].x, player.history[0].y);
+                    for(let i=1; i<player.history.length; i++) ctx.lineTo(player.history[i].x, player.history[i].y);
+                    ctx.stroke();
+                }
+                entities.forEach(e => {
+                    ctx.fillStyle = e.type==='bomb' ? '#333' : themeColor;
+                    ctx.beginPath(); ctx.arc(e.x, e.y, e.size, 0, Math.PI*2); ctx.fill();
+                    if(e.type==='bomb') { ctx.fillStyle='#f00'; ctx.beginPath(); ctx.arc(e.x, e.y-e.size, 5, 0, Math.PI*2); ctx.fill(); }
+                });
+            }
+            else if(gType === 'runner') {
+                ctx.fillStyle = '#4ade80'; ctx.fillRect(0, CH-30, CW, 30); // Ground
+                ctx.fillStyle = themeColor; // Dino
+                ctx.fillRect(player.x-player.size, player.y-player.size*2, player.size*2, player.size*2);
+                ctx.fillStyle = '#f43f5e'; // Cactus
+                entities.forEach(e => {
+                    ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x-e.size/2, e.y-e.size*2); ctx.lineTo(e.x+e.size/2, e.y-e.size*2); ctx.fill();
+                });
+            }
+            else if(gType === 'pong') {
+                ctx.fillStyle = themeColor; ctx.fillRect(player.x-player.w/2, player.y-player.h/2, player.w, player.h); // Paddle
+                ctx.fillStyle = '#fff'; // Ball
+                let ball = entities[0];
+                if(ball) { ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.size, 0, Math.PI*2); ctx.fill(); }
+            }
+            else if(gType === 'snake') {
+                ctx.fillStyle = themeColor;
+                player.body.forEach(b => { ctx.fillRect(b.x*player.grid, b.y*player.grid, player.grid-1, player.grid-1); });
+                let food = entities[0];
+                if(food) { ctx.fillStyle = '#f43f5e'; ctx.fillRect(food.x*player.grid, food.y*player.grid, player.grid-1, player.grid-1); }
+            }
+            else if(gType === 'flappy') {
+                ctx.fillStyle = themeColor; // Bird
+                ctx.beginPath(); ctx.arc(player.x, player.y, player.size, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = '#22c55e'; // Pipes
+                entities.forEach(pipe => {
+                    ctx.fillRect(pipe.x, 0, pipe.w, pipe.topH);
+                    ctx.fillRect(pipe.x, pipe.topH+pipe.gap, pipe.w, CH);
+                });
+            }
+            else if(gType === 'catch') {
+                ctx.fillStyle = themeColor; // Basket
+                ctx.beginPath(); ctx.arc(player.x, player.y, player.w/2, 0, Math.PI); ctx.fill();
+                entities.forEach(e => {
+                    ctx.fillStyle = e.type==='bomb' ? '#333' : altColor;
+                    ctx.beginPath(); ctx.arc(e.x, e.y, e.size, 0, Math.PI*2); ctx.fill();
+                });
+            }
+            else if(gType === 'tap') {
+                entities.forEach(e => {
+                    ctx.fillStyle = themeColor; ctx.globalAlpha = e.life/e.maxLife;
+                    ctx.beginPath(); ctx.arc(e.x, e.y, e.size * (e.life/e.maxLife), 0, Math.PI*2); ctx.fill();
+                    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+                    ctx.globalAlpha = 1.0;
+                });
+            }
+            else if(gType === 'gap') {
+                ctx.fillStyle = themeColor; // Ship
+                ctx.beginPath(); ctx.arc(player.x, player.y, player.size, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = '#cbd5e1'; // Walls
+                entities.forEach(w => {
+                    ctx.fillRect(0, w.y, w.gapX, w.h);
+                    ctx.fillRect(w.gapX+w.gapW, w.y, CW-(w.gapX+w.gapW), w.h);
+                });
+            }
+        }
+
+        // --- Main Loop ---
+        function gameLoop() {
+            if(gameState === 'playing') {
+                updateGame();
+                drawGame();
+            }
+            animationId = requestAnimationFrame(gameLoop);
+        }
+        
+    </script>
+</body>
+</html>
